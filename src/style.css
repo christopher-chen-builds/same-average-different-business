@@ -1,5 +1,5 @@
 :root {
-  --paper:#fbfaf6; --ink:#192431; --blue:#214cbc; --line:#c7cac7;
+  --paper:#ffffff; --ink:#121d30; --blue:#174ac0; --line:#c7cac7;
   --muted:#505966; --serif:Georgia,"Times New Roman",serif; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   color:var(--ink); background:var(--paper); font:16px/1.5 "Helvetica Neue",Arial,sans-serif;
   font-variant-numeric:tabular-nums;
@@ -262,3 +262,23 @@ nav button {white-space:nowrap}
   .chevron {display:none}
 }
 .chevron {margin-right:5px}
+
+/* The widths of the tiles are data. Keep the typography outside the plots. */
+header { border-bottom:0; background:#102855; color:white }
+header .brand,header nav button,header nav button:hover { color:white }
+header nav button:focus-visible,header .brand:focus-visible { outline-color:#ffc884 }
+header nav button:last-child { border-left-color:#536991 }
+.brand,h1,.big,h2 { font-family:"Helvetica Neue",Arial,sans-serif; font-weight:700 }
+.brand { letter-spacing:-.045em }
+h1 { font-size:clamp(36px,4.6vw,70px); line-height:1.04; letter-spacing:-.061em; text-wrap:pretty }
+.big { letter-spacing:-.06em; font-weight:600; font-variant-numeric:tabular-nums }
+h2 { font-size:clamp(26px,2.55vw,39px); line-height:1.09; letter-spacing:-.048em }
+.investigation { border-block-width:2px }
+.options button { border-color:#acb6c9 }
+.options button:hover,.options button:focus-visible { border-color:var(--blue); background:#f0f5ff }
+.parts button { min-height:38px }
+@media(max-width:600px) {
+ h1 { font-size:clamp(32px,8.7vw,42px) }
+ .presets button { min-height:40px }
+}
+header .brand img { filter:brightness(1.5) }
