@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Same Average, Different Business</title>
+  <meta name="description" content="Five interactive investigations into sales mix, margins and the surprises inside weighted averages. A personal project by Christopher Chen.">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="application/json" id="facts">{{FACTS}}</script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header><div class="wrap mast">
+    <a class="brand" href="#twins"><img src="./mark.svg" alt="" width="36" height="36"><span>Same Average, Different Business</span></a>
+    <nav aria-label="Investigation">
+      <button data-do="cases" aria-haspopup="dialog">Cases <span class="chevron"></span></button>
+      <button data-do="sources" aria-haspopup="dialog">Sources</button>
+      <button data-do="restart" aria-label="Restart case" title="Restart case"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.7 7M4 4v6h6"/></svg></button>
+    </nav>
+  </div></header>
+  <main class="wrap" id="main"><noscript>Enable JavaScript to explore the five cases.</noscript></main>
+  <footer class="wrap"><span>A personal project by Christopher Chen</span><span>Same Average, Different Business</span></footer>
+  <dialog aria-labelledby="drawer-title"><button data-do="close" aria-label="Close" autofocus>×</button><div id="drawer"></div></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "same-average-different-business",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Christopher Chen",
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "test": "npm run build && python3 -m unittest discover -s tests && node --test tests/math.test.mjs",
+    "browser": "node tests/browser.mjs",
+    "capture": "node tests/browser.mjs --capture",
+    "start": "python3 -m http.server 0 --bind 127.0.0.1 --directory dist"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

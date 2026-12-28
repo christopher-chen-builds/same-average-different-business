@@ -1,0 +1,31 @@
+case_id,period,segment,numerator,denominator
+twins,0,Line 1,5,50
+twins,0,Line 2,25,50
+twins,1,Line 1,12.5,50
+twins,1,Line 2,17.5,50
+renewals,0,Premium,90,100
+renewals,0,Basic,10,20
+renewals,1,Premium,19,20
+renewals,1,Basic,55,100
+apple,0,Products,108803,298085
+apple,0,Services,60345,85200
+apple,1,Products,109633,294866
+apple,1,Services,71050,96169
+amazon,0,North America,14877,352828
+amazon,0,International,-2656,131200
+amazon,0,AWS,24631,90757
+amazon,1,North America,24967,387497
+amazon,1,International,3792,142906
+amazon,1,AWS,39834,107556
+berkeley,0,A,512,825
+berkeley,0,B,353,560
+berkeley,0,C,120,325
+berkeley,0,D,138,417
+berkeley,0,E,53,191
+berkeley,0,F,22,373
+berkeley,1,A,89,108
+berkeley,1,B,17,25
+berkeley,1,C,202,593
+berkeley,1,D,131,375
+berkeley,1,E,94,393
+berkeley,1,F,24,341
