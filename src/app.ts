@@ -20,7 +20,8 @@ function notify(text:string) {
   timer=window.setTimeout(()=>$('#notice').textContent='',3500);
 }
 function updateHash() {
-  history.replaceState(null,'',fragment(state));
+  const hash=fragment(state);
+  if(location.hash!==hash) history.replaceState(null,'',hash);
 }
 function navigate(next:State, push=false) {
   if(dialog.open) dialog.close();
@@ -48,18 +49,47 @@ function attribution(pair:Pair) {
   const r=decompose(pair);
   return `<div class="breakdown"><div class="over">Observed gain · ${bp(r.change)}</div>
     <h2><em>${bp(r.mix)}</em> from sales mix</h2>
-    <p>Higher margins within each line contributed <strong>${bp(r.within)}</strong>.</p>
+    <p>${state.id==='apple'?'Services earned nearly twice the margin of Products.':'International turned profitable and North America improved too.'} Higher margins across all lines added <strong>${bp(r.within)}</strong>.</p>
     <div class="parts">${r.parts.map((part,i)=>`<button data-do="line" data-index="${i}"><span>${pair[0][i].segment}</span> <b>${bp(part.within,1)} ↗</b></button>`).join('')}</div></div>`;
 }
+// Keep the observed decomposition visible while the controls explore a separate mix.
 function finding() {
-  const id=state.id, pair=data[id];
-  if(id==='twins') return `<div class="over">The $10 shift</div><h2>Four points down for A. One for B.</h2>
-    <p>A’s line margins are 40 points apart. B’s are only 10 points apart. Moving 10% of sales to the lower-margin line hits A four times as hard.</p>`;
-  if(id==='renewals') return `<div class="over">Simpson’s paradox</div><h2>Both rose. The total fell.</h2>
-    <p>Renewals dropped from <strong>100/120 to 74/120</strong>. Basic grew from 20 to 100 subscriptions due. Its lower rate carried more weight.</p>`;
-  if(id==='berkeley') return `<div class="over">Pooled department mix</div><h2>38.73% vs. 43.00%</h2>
-    <p>At common weights, the female rate is higher. A larger share of female applicants chose selective departments. The difference runs both ways across departments.</p>`;
-  return attribution(pair);
+  const id=state.id;
+  if(id==='apple'||id==='amazon') return attribution(data[id]);
+  return '<div class="over" id="basis"></div><h2 id="finding"></h2><p id="reason"></p>';
+}
+
+function updateFinding(mode:Mode,a:number,b:number) {
+  const show=(basis:string,title:string,reason:string)=>{
+    $('#basis').textContent=basis;
+    $('#finding').textContent=title;
+    $('#reason').textContent=reason;
+  };
+  if(state.id==='twins') {
+    const shift=state.value-50;
+    const reason='Each $1 shifted from Line 2 to Line 1 costs A 40¢ of profit and B just 10¢. The same shift hits A four times as hard.';
+    if(mode==='actual') return show('Original split','Same margin, different exposure.',
+      'Line 2 supplies $25 of A’s $30 profit, but only $17.50 of B’s. Both get half their sales from it.');
+    return show('The $'+Math.abs(shift)+' shift',shift===10?'Four points down for A. One for B.':
+      shift>0?'A loses four times as much.':'A gains four times as much.',
+      shift>0?reason:'Moving $1 toward Line 2 earns A an extra 40¢ and B an extra 10¢. The wider gap works both ways.');
+  }
+  if(state.id==='renewals') {
+    $('h1').textContent=mode==='actual'?chapters.renewals.title:'What if the plan mix changed?';
+    if(mode==='actual') return show('Simpson’s paradox','Both rose. The total fell.',
+      'Premium renewals fell from 90 to 19 as its pool shrank. Basic added 45 renewals, too few to offset the 71 lost. The total fell from 100/120 to 74/120.');
+    if(mode==='fixed') return show('Year 1 mix','Six more renewals.',
+      'With 100 Premium and 20 Basic subscriptions due, the new rates give 95 + 11 = 106 renewals. Both plans gained five points, so the total does too.');
+    return show('Edited Year 2 mix',b>a?'Year 2 pulls ahead.':'Year 2 trails Year 1.',
+      'At Year 2 rates, Premium needs about 70.8% of subscriptions due to match Year 1’s overall rate. Its actual share was only 16.7%.');
+  }
+  if(state.id==='berkeley') {
+    const basis={actual:'Observed applications',pooled:'Pooled department mix',fixed:'Male department mix',edit:'Edited department mix'} as const;
+    if(mode==='aws') throw Error('Invalid department mix');
+    return show(basis[mode],pct(a)+' vs. '+pct(b),mode==='actual'?
+      'A and B admitted over 60% of both groups. They drew 51.5% of male applications and just 7.2% of female applications.':
+      'The female rate was higher in four departments, including A by 20.35 points. It was lower in C and E. The adjusted gap depends on the weights.');
+  }
 }
 function control() {
   const {id}=state, c=chapters[id];
@@ -75,30 +105,38 @@ function control() {
     </div>
   </div>`;
 }
-function outcome() {
-  const {id,mode}=state, pair=data[id], w=scenario(pair,state);
-  const [a,b]=pair.map((rows,i)=>rate(rows,w[i]));
-  const d=decompose(pair);
+function outcome(mode:Mode,a:number,b:number) {
+  const {id}=state, pair=data[id];
   if(id==='twins') return mode==='actual'?'Both start at 30%. Try changing the sales mix.':
     `Change from 30% · A ${signed((a-.3)*100,1)} pts, B ${signed((b-.3)*100,1)} pts`;
   if(id==='renewals') return mode==='actual'?'At the Year 1 mix, the new rate would be 88.3%.':
     `Year 2 at this mix · ${pct(b,1)} (${signed((b-a)*100,1)} pts vs. Year 1)`;
   if(id==='berkeley') return `${mode==='actual'?'Observed':'Adjusted'} gap · Female minus male ${signed((b-a)*100,2)} pts`;
-  if(mode==='actual') return id==='apple'?
-    `At FY2023 weights, ${bp(10000*(d.frozen-a))} of the gain survives.`:
-    `Freezing only AWS leaves ${bp(10000*(rate(pair[1],scenario(pair,{...state,mode:'aws'})[1])-a))} of the gain.`;
-  return `At this mix · ${pct(b)} (${bp(10000*(b-a))} vs. FY2023)`;
+  const d=decompose(pair);
+  if(mode==='actual') {
+    if(id==='apple') {
+      const kept=(d.frozen-a)*10000;
+      return `FY2023 shares preserve ${bp(kept)} of the gain (${pct(kept/d.change,1)}).`;
+    }
+    const aws=rate(pair[1],scenario(pair,{...state,mode:'aws'})[1]);
+    return `Freezing only AWS trims the gain by ${num((b-aws)*10000,1)} bp, leaving ${bp((aws-a)*10000,1)}.`;
+  }
+  const label=mode==='aws'?'AWS share frozen':mode==='fixed'?'All FY2023 shares':'Edited FY2024 mix';
+  return `${label} · ${pct(b)} (${bp(10000*(b-a),1)} vs. FY2023)`;
 }
 function draw(moving=false) {
   if (moving || $("figure").children.length) $(".investigation").classList.add("moved");
-  const {id,mode}=state, pair=data[id], w=scenario(pair,state);
-  $('figure').innerHTML=chart(pair,w,state);
+  const {id}=state, pair=data[id], w=scenario(pair,state);
+  const mode=id==='twins' && state.mode==='edit' && state.value===50?'actual':state.mode;
+  $('figure').innerHTML=chart(pair,w,{...state,mode});
   if (!state.open) return;
   const slider=$<HTMLInputElement>('#share'), v=w[1][target(id)];
   if(!moving) slider.value=String(Math.round(v*100));
   slider.setAttribute('aria-valuetext',pct(v,2));
   $('#value').textContent=pct(v,mode==='edit'||id==='twins'?0:2);
-  $('#outcome').textContent=outcome();
+  const [a,b]=pair.map((rows,i)=>rate(rows,w[i]));
+  updateFinding(mode,a,b);
+  $('#outcome').textContent=outcome(mode,a,b);
   document.querySelectorAll<HTMLButtonElement>('.presets button').forEach(b=>{
     b.setAttribute('aria-pressed',String(b.dataset.do===mode || (b.dataset.do==='shift' && mode==='edit' && state.value===60)));
   });
@@ -110,9 +148,9 @@ function detail() {
   const r=decompose(pair);
   return `<h3>How to read the result</h3><p>${c.method}</p>
     ${fin?`<h3>Fixed weights and symmetric attribution</h3>
-    <p>Apply FY2024 margins to FY2023 sales shares and the result is <strong>${pct(r.frozen)}</strong>, up ${bp((r.frozen-rate(pair[0]))*10000,3)}. This answers a hypothetical question.</p>
-    <p>To split the observed change evenly between calculation orders, multiply each share change by its average margin and each margin change by its average share. Summing gives ${bp(r.mix,3)} from mix and ${bp(r.within,3)} within lines, or ${bp(r.change,3)} overall. One basis point (bp) is 0.01 percentage points. Rounding happens last.</p>
-    ${id==='amazon'?'<p>Freezing AWS alone keeps the FY2024 ratio of North America to International sales. Both improved their operating margins, so the AWS share shift explains only part of the gain.</p>':''}`:''}
+    <p>One basis point (bp) is 0.01 percentage points. Apply FY2024 margins to every FY2023 sales share and the result is <strong>${pct(r.frozen)}</strong>, up ${bp((r.frozen-rate(pair[0]))*10000,3)}. Switching next to FY2024 shares adds ${num((rate(pair[1])-r.frozen)*10000,3)} bp at FY2024 margins.</p>
+    <p>Changing shares first would value the shift at FY2023 margins. Symmetric attribution averages the two orders. Multiply each share change by the line’s average margin and each margin change by its average share. The observed gain splits into ${bp(r.mix,3)} from mix and ${bp(r.within,3)} within lines, or ${bp(r.change,3)} overall. Rounding happens last.</p>
+    ${id==='amazon'?'<p>Freeze AWS holds only its share at the FY2023 level. North America and International divide the rest in their FY2024 sales ratio. Their relative shares barely changed, so the two presets differ by just 0.52 bp.</p>':''}`:''}
     <p>${id==='berkeley'?'The slider changes Department A’s share for both groups. Remaining departments keep their relative pooled shares.':id==='twins'?'The slider changes the same sales share at both companies.':'The slider changes only the second period. Other lines keep their relative shares in that period.'} Within-line rates stay fixed. The slider moves in whole percentage points. Presets use exact weights.</p>`;
 }
 function render() {
@@ -163,7 +201,7 @@ function line(i:number) {
     <h3>${bp(e.mix,3)} from share</h3><p>Change in share × average margin × 10,000.</p>${source()}${table()}`);
 }
 async function copy() {
-  const link=location.href.split('#')[0]+fragment(state);
+  const link=location.origin+location.pathname+fragment(state);
   try { await navigator.clipboard.writeText(link); notify('Scenario link copied'); }
   catch {
     drawer('Copy scenario','<p>Copy this link to reopen the same mix.</p><input aria-label="Scenario link" readonly>');

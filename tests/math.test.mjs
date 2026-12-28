@@ -69,3 +69,59 @@ test('Reject malformed assumptions, denominators and fragments',()=>{
     '#apple/1/x','#twins/fixed','#amazon/%30','#berkeley/aws','#apple/<svg>','#apple/'+'0'.repeat(1000)])
     assert.equal(parse(h),null);
 });
+
+test('Fixed shares and symmetric attribution answer different questions',()=>{
+  const apple=decompose(cases.apple);
+  const kept=(apple.frozen-rate(cases.apple[0]))*10000;
+  near(kept,120.743253247);
+  near(kept/apple.change,.5818334413);
+  near(apple.change-kept,86.778770556);
+  const gain=mode=>{
+    const [a,b]=result('amazon',mode);
+    return (b-a)*10000;
+  };
+  near(gain('aws'),400.234706493);
+  near(gain('fixed'),399.714654363);
+  near(gain('actual')-gain('aws'),33.815700967);
+  near(gain('aws')-gain('fixed'),.520052130);
+});
+
+test('Reference distributions survive partial shifts and both bounds',()=>{
+  for(const v of [0,1,37,50,99,100]) {
+    const t=v/100;
+    const [a,b]=result('twins','edit',v);
+    near(a,.5-.4*t); near(b,.35-.1*t);
+    near(result('renewals','edit',v)[1],.55+.4*t);
+    near(result('apple','edit',v)[1],(1-t)*109633/294866+t*71050/96169);
+    near(result('amazon','edit',v)[1],(1-t)*(24967+3792)/(387497+142906)+t*39834/107556);
+    const [p,q]=scenario(cases.berkeley,{id:'berkeley',mode:'edit',value:v});
+    assert.deepEqual(p,q);
+    near(p[0],t);
+    [585,918,792,584,714].forEach((n,i)=>near(p[i+1],(1-t)*n/(4526-933)));
+  }
+  const [a,b]=result('berkeley','fixed');
+  near(a,1198/2691); near(b,.516156838337);
+});
+
+test('Explicit weights cannot bypass denominator, vector or scenario checks',()=>{
+  for(const d of [0,NaN,undefined,-1]) assert.throws(()=>rate([{n:1,d}],[1]));
+  for(const w of [[.2,.2],[1.1,-.1],[.5,NaN],[.5,Infinity]]) {
+    assert.throws(()=>edit(w,0,.5));
+    assert.throws(()=>rate(cases.twins[0],w));
+  }
+  for(const value of [-1,100.1,1.5,NaN,Infinity]) assert.throws(()=>result('apple','edit',value));
+  for(const [id,mode] of [['twins','fixed'],['apple','aws'],['amazon','pooled'],['berkeley','aws']])
+    assert.throws(()=>result(id,mode));
+});
+
+test('Question, reveal and exact preset fragments preserve their own state',()=>{
+  for(const id of ids) {
+    assert.deepEqual(parse(fragment(initial(id))),initial(id));
+    for(const mode of ['actual','fixed','aws','pooled']) {
+      const allowed=mode==='actual'||(mode==='fixed'&&id!=='twins')||
+        (mode==='aws'&&id==='amazon')||(mode==='pooled'&&id==='berkeley');
+      const s={...initial(id),mode,open:true};
+      assert.deepEqual(parse(fragment(s)),allowed?s:null);
+    }
+  }
+});

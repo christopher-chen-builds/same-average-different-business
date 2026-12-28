@@ -9,7 +9,8 @@ const types={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg
 const assets=['index.html','style.css','mark.svg','model.js','app.js','content.js','chart.js'];
 const requests=new Set(), problems=[], links=new Set();
 const server=createServer((req,res)=>{
-  const path=req.url==='/study/'?'index.html':req.url.replace(/^\/study\//,'');
+  const [pathname]=req.url.split('?');
+  const path=pathname==='/study/'?'index.html':pathname.replace(/^\/study\//,'');
   if (!assets.includes(path)) return res.writeHead(404).end();
   requests.add(path);
   res.setHeader('Content-Type',types[path.split('.').pop()]+'; charset=utf-8');
@@ -73,6 +74,7 @@ try {
     await click('cases');
     await loc('.chapter').nth(i).click();
     await loc('main[data-id="'+id+'"]').waitFor();
+    assert.equal(await loc('#share,.reply,.revealed').count(),0);
     await click('sources');
     for (const link of await loc('dialog a').evaluateAll(nodes=>nodes.map(el=>el.href))) {
       const u=new URL(link);
@@ -88,7 +90,9 @@ try {
     await page.keyboard.press('Escape');
     for(let n=0;n<3;n++) {
       await loc('.options button').nth(n).press('Enter');
-      assert.ok((await text('.reply')).length>0);
+      const answer=[0,2,1,0,1][i];
+      assert.equal((await text('.reply')).startsWith('Correct.'),n===answer);
+      assert.equal(await loc('.options').count(),0);
       await click('restart');
     }
     await click('skip');
@@ -127,6 +131,66 @@ try {
   }
   assert.equal(links.size,7);
   console.log('Source links',Array.from(links));
+  // Verify what the reader sees, including intermediate weights and history traversal.
+  const headlines=()=>loc('.big').evaluateAll(nodes=>nodes.map(el=>el.firstChild.textContent));
+  const checkpoints=[
+    ['twins/0',['50%','35%'],/gains four times/,/\+20.0 pts/],
+    ['twins/50',['30%','30%'],/Same margin/,/Both start/],
+    ['twins/60',['26%','29%'],/Four points down/,/−4.0 pts/],
+    ['renewals/actual',['83.3%','61.7%'],/total fell/,/88.3%/],
+    ['renewals/fixed',['83.3%','88.3%'],/Six more/,/\+5.0 pts/],
+    ['renewals/70',['83.3%','83.0%'],/trails/,/−0.3 pts/],
+    ['renewals/71',['83.3%','83.4%'],/pulls ahead/,/\+0.1 pts/],
+    ['apple/actual',['44.13%','46.21%'],/84 bp/,/58.2%/],
+    ['apple/fixed',['44.13%','45.34%'],/84 bp/,/120.7 bp/],
+    ['amazon/actual',['6.41%','10.75%'],/31 bp/,/33.8 bp/],
+    ['amazon/aws',['6.41%','10.41%'],/31 bp/,/400.2 bp/],
+    ['amazon/fixed',['6.41%','10.41%'],/31 bp/,/399.7 bp/],
+    ['berkeley/actual',['44.52%','30.35%'],/44.52% vs. 30.35%/,/−14.16 pts/],
+    ['berkeley/pooled',['38.73%','43.00%'],/38.73% vs. 43.00%/,/\+4.26 pts/],
+    ['berkeley/fixed',['44.52%','51.62%'],/44.52% vs. 51.62%/,/\+7.10 pts/],
+    ['berkeley/100',['62.06%','82.41%'],/62.06% vs. 82.41%/,/\+20.35 pts/]
+  ];
+  for(const [hash,rates,title,delta] of checkpoints) {
+    await go(hash);
+    assert.deepEqual(await headlines(),rates,hash);
+    assert.match(await text('.readout h2'),title);
+    assert.match(await text('#outcome'),delta);
+    assert.equal(new URL(page.url()).hash,'#'+hash);
+  }
+  await go('renewals');
+  assert.deepEqual(await headlines(),['83.3%','?']);
+  assert.equal(await loc('.canvas.hidden').count(),1);
+  await click('skip');
+  assert.equal(await loc('.canvas.hidden').count(),0);
+  await click('fixed');
+  assert.match(await text('h1'),/plan mix changed/);
+  assert.match(await text('.readout h2'),/Six more/);
+  await loc('#share').press('Home');
+  assert.match(await text('.readout h2'),/trails/);
+  await loc('#share').press('End');
+  assert.match(await text('.readout h2'),/pulls ahead/);
+  await click('actual');
+  assert.match(await text('.readout h2'),/total fell/);
+  assert.match(await text('h1'),/worse overall/);
+  await page.goto(url+'?ref=entry#apple/37');
+  await click('copy');
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),url+'#apple/37');
+  await click('cases');
+  await loc('.chapter').nth(3).click();
+  await click('skip'); await click('aws');
+  await page.goBack();
+  await loc('main[data-id="apple"] #share').waitFor();
+  assert.equal(await text('#value'),'37%');
+  assert.deepEqual(await headlines(),['44.13%','50.76%']);
+  await page.goForward();
+  await loc('main[data-id="amazon"] #share').waitFor();
+  assert.equal(await text('#value'),'15.79%');
+  assert.match(await text('#outcome'),/400.2 bp/);
+  await click('restart');
+  assert.equal(new URL(page.url()).hash,'#amazon');
+  assert.equal(await loc('#share').count(),0);
+  console.log('Partial reveal, 16 scenario readouts, live changes, back/forward and restart passed.');
   await go('apple/%3Cimg%3E');
   assert.match(await text('#notice'),/Invalid scenario/);
   await page.emulateMedia({reducedMotion:'no-preference'});

@@ -11,21 +11,32 @@ export function sum(values:Weights) {
   return values.reduce((s,x)=>s+x,0);
 }
 
-export function weights(rows:Series) {
+function validateRows(rows:Series) {
   if (!rows.length || rows.some(x => !Number.isFinite(x.d) || x.d<=0 || !Number.isFinite(x.n)))
     throw Error('Missing or invalid observation');
+}
+
+function validateWeights(w:Weights) {
+  if (!w.length || w.some(v=>!Number.isFinite(v) || v<0 || v>1) || Math.abs(sum(w)-1)>1e-10)
+    throw Error('Invalid weights');
+}
+
+export function weights(rows:Series) {
+  validateRows(rows);
   const total = sum(rows.map(x=>x.d));
   return rows.map(x=>x.d/total);
 }
 
 export function rate(rows:Series, w:Weights=weights(rows)) {
-  if (rows.length !== w.length || w.some(v=>!Number.isFinite(v) || v<0) ||
-      Math.abs(sum(w)-1)>1e-10) throw Error('Invalid weights');
+  validateRows(rows);
+  validateWeights(w);
+  if (rows.length !== w.length) throw Error('Unmatched weights');
   return sum(rows.map(({n,d},i)=>w[i]*(n/d)));
 }
 
 // Only edited vectors are redistributed. Preserve relative shares of all other lines.
 export function edit(w:Weights, i:number, share:number) {
+  validateWeights(w);
   if (!Number.isFinite(share) || share<0 || share>1 || !Number.isInteger(i) ||
       !(w[i]>=0 && w[i]<1)) throw Error('Invalid share');
   const rest = sum(w.filter((_,j)=>j!==i));
@@ -48,7 +59,14 @@ export function decompose([a,b]:Pair) {
 
 export function target(id:Id) { return id==='apple'?1:id==='amazon'?2:0; }
 
+function preset(id:Id,mode:string):mode is Exclude<Mode,'edit'> {
+  return mode==='actual' || (mode==='fixed' && id!=='twins') ||
+    (mode==='pooled' && id==='berkeley') || (mode==='aws' && id==='amazon');
+}
+
 export function scenario([a,b]:Pair, {id,mode,value}:State):[Weights,Weights] {
+  if (mode==='edit' ? !Number.isInteger(value) || value<0 || value>100 : !preset(id,mode))
+    throw Error('Invalid scenario');
   const p=weights(a), q=weights(b), i=target(id);
   if (mode==='actual') return [p,q];
   if (mode==='fixed') return [p,p];
@@ -73,9 +91,7 @@ export function parse(hash:string):State|null {
   if (!id || extra.length) return null;
   if (mode===undefined) return initial(id);
   const state={...initial(id),open:true};
-  if (mode==='actual' || (mode==='fixed' && id!=='twins') ||
-      (mode==='pooled' && id==='berkeley') || (mode==='aws' && id==='amazon'))
-    return {...state,mode};
+  if (preset(id,mode)) return {...state,mode};
   if (/^(0|[1-9][0-9]?|100)$/.test(mode)) return {...state,mode:'edit',value:Number(mode)};
   return null;
 }
