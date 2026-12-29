@@ -43,6 +43,7 @@ This symmetric split averages both orders of change. Freezing the original mix a
 - `npm run build` recreates `dist/` with Python, SQLite and TypeScript. Serve that directory at any static subpath.
 - `npm test` rebuilds, checks input constraints, compares the browser math against SQL and exercises all 505 whole-share scenarios.
 - `npm run browser` uses installed Google Chrome on an ephemeral local port. It checks keyboard controls, scenario links, source tables, request boundaries, responsive layouts and automated accessibility rules.
+- `npm run webkit` tests mobile WebKit with touch taps and sustained pointer drags across 50% and both endpoints. Install the matching browser once with `npx playwright-core install webkit` if needed.
 - `npm run capture` repeats the browser checks and refreshes the [three screenshots](docs/portfolio.md).
 
 ## Interpretation and rights

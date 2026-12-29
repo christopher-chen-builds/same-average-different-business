@@ -19,11 +19,20 @@ function notify(text:string) {
   clearTimeout(timer);
   timer=window.setTimeout(()=>$('#notice').textContent='',3500);
 }
+// WebKit rate-limits history writes. Keep rendering every input, but only
+// persist a drag when the reader pauses or releases the control.
+let pendingHash:number|undefined;
+function cancelPendingHash() {
+  clearTimeout(pendingHash);
+  pendingHash=undefined;
+}
 function updateHash() {
+  cancelPendingHash();
   const hash=fragment(state);
   if(location.hash!==hash) history.replaceState(null,'',hash);
 }
 function navigate(next:State, push=false) {
+  cancelPendingHash();
   if(dialog.open) dialog.close();
   state=next;
   guess=undefined;
@@ -140,7 +149,10 @@ function draw(moving=false) {
   document.querySelectorAll<HTMLButtonElement>('.presets button').forEach(b=>{
     b.setAttribute('aria-pressed',String(b.dataset.do===mode || (b.dataset.do==='shift' && mode==='edit' && state.value===60)));
   });
-  updateHash();
+  if(moving) {
+    clearTimeout(pendingHash);
+    pendingHash=window.setTimeout(updateHash,200);
+  } else updateHash();
 }
 function detail() {
   const {id}=state, pair=data[id], c=chapters[id];
@@ -246,5 +258,10 @@ main.addEventListener('input',e=>{
     if(Math.abs(shift)>=1) window.scrollBy({top:shift,behavior:'instant'});
   }
 });
+function finishEdit() {
+  if(pendingHash!==undefined) updateHash();
+}
+window.addEventListener('pointerup',finishEdit);
+window.addEventListener('keyup',finishEdit);
 window.addEventListener('hashchange',fromURL);
 fromURL();
