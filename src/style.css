@@ -282,3 +282,15 @@ h2 { font-size:clamp(26px,2.55vw,39px); line-height:1.09; letter-spacing:-.048em
  .presets button { min-height:40px }
 }
 header .brand img { filter:brightness(1.5) }
+
+#share { outline-offset:1px; margin-block:5px 7px }
+#share:focus-visible { outline:2px solid var(--blue); border-radius:4px }
+.explain a { display:inline-flex; align-items:center; gap:6px; min-height:44px }
+@media(max-width:650px) {
+  nav button:last-child { min-width:40px; margin-right:-9px }
+  nav { gap:9px }
+  .brand { min-width:0 }
+  .brand span { min-width:0 }
+  #share { height:42px }
+  .presets button { min-height:44px }
+}

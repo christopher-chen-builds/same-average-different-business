@@ -170,7 +170,7 @@ function render() {
   const reply=guess===undefined?'':`<div class="reply">${guess===c.answer?'Correct.':'Your pick was “'+c.guesses[guess]+'”.'} ${guess===c.answer?'': 'Answer · '+c.guesses[c.answer]+'.'}</div>`;
   main.dataset.id=id;
   main.innerHTML=`<div class="kicker"><div class="over"><b>Case 0${n+1} / 05</b><span></span>${c.type}</div>
-    ${id==='twins'?'<a href="#apple">Try Apple '+arrow+'</a>':`<a href="#${next}">Next case ${arrow}</a>`}</div>
+    ${id==='twins'?'<a href="#apple">Try Apple '+arrow+'</a>':`<a href="#${next}">${n===ids.length-1?'First case':'Next case'} ${arrow}</a>`}</div>
     <h1 tabindex="-1">${id==='renewals'&&!open?'Two plans, two gains.':c.title}</h1><p class="intro">${c.intro}</p>
     <div class="investigation ${open?'revealed':''}">
       <figure></figure>
