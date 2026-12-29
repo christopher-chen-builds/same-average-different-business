@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import axe from 'axe-core';
+import {assertEndpoint,checkTouchEndpoints} from './endpoints.mjs';
 import {ids,parse} from '../dist/model.js';
 
 const types={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml'};
@@ -109,9 +110,9 @@ try {
       if(await preset.getAttribute('data-do')==='aws') assert.match(await text('#value'),/15.79%/);
     }
     await loc('#share').press('Home');
-    assert.equal(await text('#value'),'0%');
+    await assertEndpoint(page,id,0);
     await loc('#share').press('End');
-    assert.equal(await text('#value'),'100%');
+    await assertEndpoint(page,id,100);
     await loc('#share').press('ArrowLeft');
     assert.equal(await text('#value'),'99%');
     await click('copy');
@@ -129,6 +130,7 @@ try {
     await loc('main[data-id="'+ids[(i+1)%5]+'"]').waitFor();
     console.log(id,'· predictions, skip, sources, numbers, presets, attribution links, scenario copy, reload and reset passed');
   }
+  await checkTouchEndpoints(browser,url);
   assert.equal(links.size,7);
   console.log('Source links',Array.from(links));
   // Verify what the reader sees, including intermediate weights and history traversal.

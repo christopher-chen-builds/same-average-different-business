@@ -236,8 +236,15 @@ document.addEventListener('click',e=>{
 main.addEventListener('input',e=>{
   const input=e.target as HTMLInputElement;
   if(input.id!=='share') return;
+  // On phones the chart and finding sit above the range. Their text can
+  // reflow mid-gesture, moving the next tap onto a preset instead of the track.
+  const top=matchMedia('(pointer: coarse)').matches ? input.getBoundingClientRect().top : null;
   state.mode='edit'; state.value=input.valueAsNumber;
   draw(true);
+  if(top!==null && top>=0 && top<innerHeight) {
+    const shift=input.getBoundingClientRect().top-top;
+    if(Math.abs(shift)>=1) window.scrollBy({top:shift,behavior:'instant'});
+  }
 });
 window.addEventListener('hashchange',fromURL);
 fromURL();
