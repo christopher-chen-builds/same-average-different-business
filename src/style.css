@@ -287,8 +287,8 @@ header .brand img { filter:brightness(1.5) }
 #share:focus-visible { outline:2px solid var(--blue); border-radius:4px }
 .explain a { display:inline-flex; align-items:center; gap:6px; min-height:44px }
 @media(max-width:650px) {
-  nav button:last-child { min-width:40px; margin-right:-9px }
-  nav { gap:9px }
+  nav button:last-child { min-width:40px }
+  nav { flex:none; gap:8px; margin-inline-end:-6px }
   .brand { min-width:0 }
   .brand span { min-width:0 }
   #share { height:42px }
